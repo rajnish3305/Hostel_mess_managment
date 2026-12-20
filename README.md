@@ -38,21 +38,5 @@ smart-hostel-mess/
     ├── postcss.config.js
     ├── tailwind.config.js
     └── vite.config.js
-```
-## Quick Start (Stage 1)
-1. Ensure MongoDB is running locally (`mongod`).
-2. Backend:
-   ```powershell
-   cd backend
-   copy .env.example .env   # Already generated for local dev; update JWT_SECRET
-   npm install
-   npm run dev
-   ```
-3. Frontend (in a second terminal):
-   ```powershell
-   cd frontend
-   npm install
-   npm run dev
-   ```
-4. Open `http://localhost:5173` to verify live `/api/health` and MongoDB connectivity.
+
 
