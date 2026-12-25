@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Download, Loader2, Printer, ShieldCheck } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -74,6 +74,45 @@ export default function ReportsPage() {
     Expenses: Number((row.totalExpensesPaise / 100).toFixed(2)),
   }));
 
+  const exportCsv = () => {
+    const rows = report?.byHostel || [];
+    if (!rows.length) return;
+    const headers = [
+      'Hostel Code',
+      'Hostel Name',
+      'Active Students',
+      'Billed (INR)',
+      'Collected (INR)',
+      'Expenses (INR)',
+      'Operating Surplus (INR)',
+      'Net Cashflow (INR)',
+      'Outstanding Dues (INR)',
+    ];
+    const csvLines = [
+      headers.join(','),
+      ...rows.map((r) =>
+        [
+          r.hostelCode,
+          `"${String(r.hostelName).replace(/"/g, '""')}"`,
+          r.activeStudentCount,
+          (r.totalBilledPaise / 100).toFixed(2),
+          (r.totalCollectedPaise / 100).toFixed(2),
+          (r.totalExpensesPaise / 100).toFixed(2),
+          (r.netOperatingSurplusPaise / 100).toFixed(2),
+          (r.netCashflowPaise / 100).toFixed(2),
+          (r.outstandingDuesPaise / 100).toFixed(2),
+        ].join(',')
+      ),
+    ];
+    const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `hostel-financial-report-${fromDate}-to-${toDate}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -85,9 +124,26 @@ export default function ReportsPage() {
             <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
             <button
               type="button"
+              onClick={exportCsv}
+              disabled={!report?.byHostel?.length}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 print:hidden"
+            >
+              <Download className="h-4 w-4" />
+              CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 print:hidden"
+            >
+              <Printer className="h-4 w-4" />
+              Print
+            </button>
+            <button
+              type="button"
               onClick={runReconciliation}
               disabled={checking}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-60 print:hidden"
             >
               {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
               Verify Ledger

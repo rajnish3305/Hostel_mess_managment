@@ -236,34 +236,85 @@ export default function InventoryPage() {
                       <td className="px-5 py-3 capitalize text-slate-600">{item.category.replace('_', ' ')}</td>
                       <td className="px-5 py-3 text-slate-600">{item.messId?.code}</td>
                       <td className="whitespace-nowrap px-5 py-3">
-                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${item.isLowStock ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`}>
-                          {item.quantity} {item.unit}
-                        </span>
-                        <span className="ml-2 text-[11px] text-slate-400">min {item.lowStockThreshold}</span>
+                        <div className="min-w-[130px]">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span
+                              className={`font-semibold ${
+                                item.isLowStock ? 'text-rose-700' : 'text-emerald-700'
+                              }`}
+                            >
+                              {item.quantity} {item.unit}
+                            </span>
+                            <span className="text-[11px] text-slate-400">
+                              min {item.lowStockThreshold}
+                            </span>
+                          </div>
+                          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                            <div
+                              className={`h-full rounded-full transition-all ${
+                                item.isLowStock
+                                  ? 'bg-rose-500'
+                                  : item.quantity <= item.lowStockThreshold * 1.5
+                                  ? 'bg-amber-500'
+                                  : 'bg-emerald-500'
+                              }`}
+                              style={{
+                                width: `${Math.min(
+                                  100,
+                                  Math.round(
+                                    (item.quantity /
+                                      Math.max(item.lowStockThreshold * 2, item.quantity, 1)) *
+                                      100
+                                  )
+                                )}%`,
+                              }}
+                            />
+                          </div>
+                        </div>
                       </td>
                       <td className="whitespace-nowrap px-5 py-3 text-slate-600">
                         {formatCurrencyFromPaise(item.lastUnitCostPaise)}/{item.unit}
                       </td>
                       <td className="whitespace-nowrap px-5 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMoveTarget(item);
-                            setMoveForm({
-                              movementType: 'stock_in',
-                              quantity: '',
-                              movementDate: getTodayISO(),
-                              totalCostRs: '',
-                              supplier: '',
-                              createExpense: false,
-                              notes: '',
-                            });
-                          }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                        >
-                          <ArrowDownUp className="h-3.5 w-3.5" />
-                          Stock Move
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMoveTarget(item);
+                              setMoveForm({
+                                movementType: 'stock_out',
+                                quantity: '',
+                                movementDate: getTodayISO(),
+                                totalCostRs: '',
+                                supplier: '',
+                                createExpense: false,
+                                notes: 'Daily kitchen usage',
+                              });
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100"
+                          >
+                            Use (−)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMoveTarget(item);
+                              setMoveForm({
+                                movementType: 'stock_in',
+                                quantity: '',
+                                movementDate: getTodayISO(),
+                                totalCostRs: '',
+                                supplier: '',
+                                createExpense: false,
+                                notes: '',
+                              });
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                          >
+                            <ArrowDownUp className="h-3.5 w-3.5" />
+                            Stock Move
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

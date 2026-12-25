@@ -18,6 +18,11 @@ export default function AnnualPlanCard({ summary }) {
     paymentProgressPercent = 0,
   } = summary;
 
+  const safeTotal = Math.max(1, totalPlanDays);
+  const consumedPct = Math.min(100, (Math.min(daysAttended, daysCovered) / safeTotal) * 100);
+  const prepaidLeftDays = Math.max(0, daysCovered - daysAttended);
+  const prepaidLeftPct = Math.min(100 - consumedPct, (prepaidLeftDays / safeTotal) * 100);
+
   return (
     <section className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/70 via-white to-white p-5 shadow-sm">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -26,23 +31,50 @@ export default function AnnualPlanCard({ summary }) {
             Annual Hostel Mess Plan
           </p>
           <h2 className="mt-0.5 text-xl font-bold text-slate-900">
-            {formatCurrencyFromPaise(annualFeePaise)}{' '}
-            <span className="text-sm font-normal text-slate-500">
-              ({formatCurrencyFromPaise(dailyRatePaise)}/day &times; {totalPlanDays} days)
-            </span>
+            {formatCurrencyFromPaise(annualFeePaise)}
           </h2>
+          <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+            <span className="rounded-full bg-white px-2.5 py-0.5 text-slate-700 ring-1 ring-slate-200">
+              {formatCurrencyFromPaise(dailyRatePaise)} / day
+            </span>
+            <span className="rounded-full bg-white px-2.5 py-0.5 text-slate-700 ring-1 ring-slate-200">
+              {totalPlanDays} days total
+            </span>
+          </div>
         </div>
         <span className="inline-flex items-center self-start rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold text-white">
           {paymentProgressPercent}% Paid
         </span>
       </div>
 
-      {/* Progress bar */}
-      <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
-        <div
-          className="h-full rounded-full bg-brand-600 transition-all"
-          style={{ width: `${Math.min(100, paymentProgressPercent)}%` }}
-        />
+      {/* 3-Zone Segmented 200-Day Progress Bar */}
+      <div className="mt-4">
+        <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-200">
+          <div
+            className="h-full bg-emerald-600 transition-all"
+            style={{ width: `${consumedPct}%` }}
+            title={`Attended & paid: ${Math.min(daysAttended, daysCovered)} days`}
+          />
+          <div
+            className="h-full bg-emerald-300 transition-all"
+            style={{ width: `${prepaidLeftPct}%` }}
+            title={`Prepaid days remaining: ${prepaidLeftDays} days`}
+          />
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-slate-600">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
+            Attended ({daysAttended}d)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-300" />
+            Prepaid Left ({prepaidLeftDays}d)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
+            Unpaid ({daysRemainingToPay}d)
+          </span>
+        </div>
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

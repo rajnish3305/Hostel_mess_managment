@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Ban, Loader2, Plus } from 'lucide-react';
+import {
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+} from 'recharts';
+
+const PIE_COLORS = ['#6366f1', '#10b981', '#f59e0b', '#f43f5e', '#06b6d4', '#8b5cf6', '#ec4899', '#64748b'];
 import AlertBanner from '../components/AlertBanner';
 import Modal from '../components/Modal';
 import PageHeader from '../components/PageHeader';
@@ -164,7 +174,43 @@ export default function ExpensesPage() {
         <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="mb-6 grid gap-6 lg:grid-cols-3">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-1">
+          <h2 className="mb-3 text-sm font-semibold text-slate-900">
+            Spend by Category (INR)
+          </h2>
+          <div className="h-56 w-full">
+            {!summary?.byCategory?.length ? (
+              <p className="flex h-full items-center justify-center text-xs text-slate-400">
+                No recorded expenses in this range.
+              </p>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={summary.byCategory.map((c) => ({
+                      name: c.category.replace('_', ' '),
+                      value: Number((c.totalPaise / 100).toFixed(2)),
+                    }))}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={45}
+                    outerRadius={75}
+                    paddingAngle={2}
+                  >
+                    {summary.byCategory.map((entry, idx) => (
+                      <Cell key={entry.category} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </section>
+
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
         {loading ? (
           <div className="flex items-center justify-center py-16 text-sm text-slate-500">
             <Loader2 className="mr-2 h-5 w-5 animate-spin text-brand-600" />
@@ -224,6 +270,7 @@ export default function ExpensesPage() {
             </table>
           </div>
         )}
+        </div>
       </div>
 
       <Modal open={createOpen} title="Record Mess Expense" onClose={() => setCreateOpen(false)}>

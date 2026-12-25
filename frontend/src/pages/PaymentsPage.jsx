@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2, Plus, RotateCcw } from 'lucide-react';
+import { Loader2, Plus, Printer, RotateCcw } from 'lucide-react';
 import AlertBanner from '../components/AlertBanner';
 import AnnualPlanCard from '../components/AnnualPlanCard';
 import Modal from '../components/Modal';
@@ -13,12 +13,107 @@ import {
   rupeesToPaise,
 } from '../utils/formatters';
 
-function StudentPaymentsView() {
+const DAILY_RATE_PAISE = 12500;
+const QUICK_AMOUNTS = [
+  { label: '₹5,000', value: '5000' },
+  { label: '₹10,000', value: '10000' },
+  { label: '₹12,500', value: '12500' },
+  { label: '₹25,000 (Full)', value: '25000' },
+];
+
+function ReceiptModal({ receipt, studentInfo, onClose }) {
+  if (!receipt) return null;
+  const daysCovered = Math.floor((receipt.amountPaise || 0) / DAILY_RATE_PAISE);
+  const name = studentInfo?.fullName || receipt.userId?.fullName || 'Student';
+  const roll = studentInfo?.rollNumber || receipt.studentId?.rollNumber || '—';
+
+  return (
+    <Modal open={Boolean(receipt)} title={`Payment Receipt — ${receipt.receiptNumber}`} onClose={onClose}>
+      <div className="space-y-4">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+          <div className="flex items-start justify-between border-b border-slate-200 pb-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">
+                Smart Hostel Mess
+              </p>
+              <p className="text-base font-bold text-slate-900">Official Receipt</p>
+            </div>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
+                receipt.status === 'completed'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : 'bg-rose-100 text-rose-800'
+              }`}
+            >
+              {receipt.status}
+            </span>
+          </div>
+
+          <dl className="mt-3 space-y-2 text-xs sm:text-sm">
+            <div className="flex justify-between gap-2">
+              <dt className="text-slate-500">Receipt No</dt>
+              <dd className="font-mono font-semibold text-slate-900">{receipt.receiptNumber}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-slate-500">Payment Date</dt>
+              <dd className="font-mono text-slate-900">{receipt.paymentDate}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-slate-500">Student</dt>
+              <dd className="font-medium text-slate-900">{name} ({roll})</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-slate-500">Method</dt>
+              <dd className="capitalize text-slate-900">{receipt.paymentMethod.replace('_', ' ')}</dd>
+            </div>
+            {receipt.transactionReference && (
+              <div className="flex justify-between gap-2">
+                <dt className="text-slate-500">Reference / UTR</dt>
+                <dd className="font-mono text-slate-900">{receipt.transactionReference}</dd>
+              </div>
+            )}
+            <div className="flex justify-between gap-2 border-t border-slate-200 pt-2">
+              <dt className="font-semibold text-slate-700">Amount Paid</dt>
+              <dd className="text-base font-bold text-emerald-700">
+                {formatCurrencyFromPaise(receipt.amountPaise)}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-slate-500">Plan Days Covered (@ ₹125/day)</dt>
+              <dd className="font-semibold text-slate-900">{daysCovered} day(s)</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div className="flex justify-end gap-2 print:hidden">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Close
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+          >
+            <Printer className="h-4 w-4" />
+            Print Receipt
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function StudentPaymentsView({ user, studentProfile }) {
   const [payments, setPayments] = useState([]);
   const [annualPlanSummary, setAnnualPlanSummary] = useState(null);
   const [ledger, setLedger] = useState(null);
   const [loading, setLoading] = useState(true);
   const [alert, setAlert] = useState({ type: '', message: '' });
+  const [activeReceipt, setActiveReceipt] = useState(null);
 
   useEffect(() => {
     Promise.all([paymentsApi.my(), financeApi.myLedger()])
@@ -66,17 +161,32 @@ function StudentPaymentsView() {
                       <th className="px-5 py-3">Date</th>
                       <th className="px-5 py-3">Method</th>
                       <th className="px-5 py-3">Amount</th>
+                      <th className="px-5 py-3">Days</th>
                       <th className="px-5 py-3">Status</th>
+                      <th className="px-5 py-3 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {payments.map((p) => (
-                      <tr key={p._id}>
+                      <tr key={p._id} className="hover:bg-slate-50">
                         <td className="px-5 py-3 font-mono text-xs font-semibold">{p.receiptNumber}</td>
                         <td className="px-5 py-3 font-mono text-xs">{p.paymentDate}</td>
                         <td className="px-5 py-3 capitalize">{p.paymentMethod.replace('_', ' ')}</td>
                         <td className="px-5 py-3 font-semibold text-emerald-700">{formatCurrencyFromPaise(p.amountPaise)}</td>
+                        <td className="px-5 py-3 text-xs text-slate-600">
+                          {Math.floor(p.amountPaise / DAILY_RATE_PAISE)}d
+                        </td>
                         <td className="px-5 py-3 capitalize">{p.status}</td>
+                        <td className="px-5 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setActiveReceipt(p)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                          >
+                            <Printer className="h-3.5 w-3.5" />
+                            Receipt
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -126,6 +236,12 @@ function StudentPaymentsView() {
           </section>
         </>
       )}
+
+      <ReceiptModal
+        receipt={activeReceipt}
+        studentInfo={{ fullName: user?.fullName, rollNumber: studentProfile?.rollNumber }}
+        onClose={() => setActiveReceipt(null)}
+      />
     </div>
   );
 }
@@ -151,6 +267,7 @@ function AdminPaymentsView() {
 
   const [reverseTarget, setReverseTarget] = useState(null);
   const [reverseReason, setReverseReason] = useState('');
+  const [activeReceipt, setActiveReceipt] = useState(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -179,6 +296,8 @@ function AdminPaymentsView() {
   const studentBills = bills.filter(
     (b) => String(b.studentId?._id || b.studentId) === String(form.studentId)
   );
+  const selectedBill = studentBills.find((b) => b._id === form.billId);
+  const previewDays = Math.floor(rupeesToPaise(form.amountRs) / DAILY_RATE_PAISE);
 
   const handleRecord = async (e) => {
     e.preventDefault();
@@ -227,7 +346,7 @@ function AdminPaymentsView() {
     <div>
       <PageHeader
         title="Payments & Ledger"
-        subtitle="Record receipts, reverse bounced payments, and maintain immutable balances"
+        subtitle="Record receipts, print copies, and maintain immutable balances"
         actions={
           <button
             type="button"
@@ -261,7 +380,7 @@ function AdminPaymentsView() {
                   <th className="px-5 py-3">Method</th>
                   <th className="px-5 py-3">Amount</th>
                   <th className="px-5 py-3">Status</th>
-                  <th className="px-5 py-3 text-right">Action</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -283,12 +402,22 @@ function AdminPaymentsView() {
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-5 py-3 text-right">
-                      {p.status === 'completed' && (
-                        <button type="button" onClick={() => setReverseTarget(p)} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50">
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          Reverse
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setActiveReceipt(p)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        >
+                          <Printer className="h-3.5 w-3.5" />
+                          Receipt
                         </button>
-                      )}
+                        {p.status === 'completed' && (
+                          <button type="button" onClick={() => setReverseTarget(p)} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50">
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            Reverse
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -321,17 +450,48 @@ function AdminPaymentsView() {
               ))}
             </select>
           </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-600">Quick Amount</label>
+            <div className="flex flex-wrap gap-1.5">
+              {QUICK_AMOUNTS.map((chip) => (
+                <button
+                  key={chip.value}
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, amountRs: chip.value }))}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                    form.amountRs === chip.value
+                      ? 'border-brand-600 bg-brand-600 text-white'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-indigo-50 hover:text-brand-700'
+                  }`}
+                >
+                  {chip.label}
+                </button>
+              ))}
+              {selectedBill && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      amountRs: String((selectedBill.totalAmountPaise - selectedBill.paidAmountPaise) / 100),
+                    }))
+                  }
+                  className="rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                >
+                  Bill Remaining
+                </button>
+              )}
+            </div>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600">Amount (INR)</label>
               <input type="number" min="0.01" step="0.01" required value={form.amountRs} onChange={(e) => setForm({ ...form, amountRs: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-              <button
-                type="button"
-                onClick={() => setForm((prev) => ({ ...prev, amountRs: '25000' }))}
-                className="mt-1 text-[11px] font-medium text-brand-700 hover:underline"
-              >
-                Use full annual fee (₹25,000 = ₹125/day × 200 days)
-              </button>
+              {previewDays > 0 && (
+                <p className="mt-1 text-[11px] font-medium text-emerald-700">
+                  Covers {previewDays} day(s) @ ₹125/day
+                </p>
+              )}
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600">Date</label>
@@ -371,11 +531,17 @@ function AdminPaymentsView() {
           </div>
         </form>
       </Modal>
+
+      <ReceiptModal receipt={activeReceipt} onClose={() => setActiveReceipt(null)} />
     </div>
   );
 }
 
 export default function PaymentsPage() {
-  const { user } = useAuth();
-  return user?.role === 'student' ? <StudentPaymentsView /> : <AdminPaymentsView />;
+  const { user, studentProfile } = useAuth();
+  return user?.role === 'student' ? (
+    <StudentPaymentsView user={user} studentProfile={studentProfile} />
+  ) : (
+    <AdminPaymentsView />
+  );
 }
