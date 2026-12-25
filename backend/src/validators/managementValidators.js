@@ -125,7 +125,7 @@ export const listUsersSchema = {
     isActive: z.enum(['true', 'false']).optional(),
     search: z.string().trim().max(100).optional(),
     page: z.coerce.number().int().min(1).default(1),
-    limit: z.coerce.number().int().min(1).max(100).default(25),
+    limit: z.coerce.number().int().min(1).max(500).default(25),
   }),
 };
 
@@ -168,7 +168,7 @@ export const listStudentsSchema = {
     dietaryPreference: z.enum(DIETARY_PREFERENCES).optional(),
     search: z.string().trim().max(100).optional(),
     page: z.coerce.number().int().min(1).default(1),
-    limit: z.coerce.number().int().min(1).max(100).default(25),
+    limit: z.coerce.number().int().min(1).max(500).default(25),
   }),
 };
 

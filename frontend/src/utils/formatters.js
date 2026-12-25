@@ -36,8 +36,14 @@ export const getCurrentMonthRange = () => {
   };
 };
 
-export const getErrorMessage = (error, fallback = 'Something went wrong') =>
-  error?.response?.data?.message || error?.message || fallback;
+export const getErrorMessage = (error, fallback = 'Something went wrong') => {
+  const data = error?.response?.data;
+  if (Array.isArray(data?.details) && data.details.length > 0) {
+    const first = data.details[0];
+    return `${data.message || 'Validation failed'}: ${first.field ? `${first.field} — ` : ''}${first.message}`;
+  }
+  return data?.message || error?.message || fallback;
+};
 
 export const rupeesToPaise = (value) => {
   const num = Number(value);
